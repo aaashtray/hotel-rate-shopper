@@ -135,10 +135,14 @@ def source_scenario(capture: BrowserCapture, requested: Scenario) -> Scenario | 
 def hotel_verified(capture: BrowserCapture, target: HotelTarget) -> bool:
     path = urlsplit(capture.url).path.rstrip("/")
     expected = target.urls.get(capture.platform)
-    if (
-        not expected
-        or path != urlsplit(expected).path.rstrip("/")
-        or urlsplit(capture.url).hostname != urlsplit(expected).hostname
+    if not expected or urlsplit(capture.url).hostname != urlsplit(expected).hostname:
+        return False
+    # Only explicitly reviewed canonical redirects may retain the same mapping.
+    allowed = (expected, *target.verified_url_aliases.get(capture.platform, ()))
+    if not any(
+        path == urlsplit(url).path.rstrip("/")
+        and urlsplit(capture.url).hostname == urlsplit(url).hostname
+        for url in allowed
     ):
         return False
     title = clean(capture.title).casefold()
@@ -213,6 +217,11 @@ def extract(
             checked_at=capture.checked_at,
         )
     offers: list[Offer] = []
+    ozon_bank_layout = capture.platform == Platform.OZON and bool(re.search(
+        r"от \d[\d ]*(?:[,.]\d{1,2})? ₽ с Ozon Банком "
+        r"\d[\d ]*(?:[,.]\d{1,2})? ₽ без Ozon Банка",
+        clean(capture.snapshot),
+    ))
     for card_i, room in enumerate(capture.cards):
         name = room_name(room.text)
         if not name:
@@ -228,6 +237,14 @@ def extract(
             base_price = (rate.price or "")[:fee_match.start()] if fee_match else rate.price
             price_values = money(base_price)
             rub_fees = money(fee_text)
+            # Ozon renders its no-bank amount twice (one aria-hidden duplicate).
+            # A page-level labelled price column establishes the two variants;
+            # the repeated amount is not a crossed-out former price.
+            ozon_bank_total = None
+            if (ozon_bank_layout and len(price_values) == 3
+                    and 0 < price_values[0] < price_values[1] == price_values[2]):
+                ozon_bank_total = price_values[0]
+                price_values = [price_values[1]]
             # No fallback scanning the full document for prices.
             if not price_values or len(price_values) > 2 or price_values[0] <= 0:
                 continue
@@ -257,6 +274,7 @@ def extract(
                 if "завтрак, обед и ужин" in meal_lower or "полный пансион" in meal_lower
                 else "half_board"
                 if "завтрак и ужин" in meal_lower or "полупансион" in meal_lower
+                or "завтрак + обед или ужин" in meal_lower
                 else "breakfast"
                 if "завтрак" in meal_lower
                 else None
@@ -298,6 +316,9 @@ def extract(
             for supplement in capture.supplements:
                 if supplement.card == card_i and supplement.rate == rate_i:
                     fragments[f"{supplement.kind}_details"] = supplement.text
+            if ozon_bank_total is not None:
+                fragments["access_type"] = text + "\nЦена без Ozon Банка"
+                fragments["payment_price_labels"] = "с Ozon Банком / без Ozon Банка"
             # Partial date labels never become invented midnight deadlines.
             payment = (
                 "now"
@@ -360,4 +381,20 @@ def extract(
                 )
             )
             offers.append(offer)
+            if ozon_bank_total is not None:
+                bank_identity = hashlib.sha256(
+                    f"{observation_id}/{card_i}/{rate_i}/ozon-bank".encode()
+                ).hexdigest()[:20]
+                offers.append(offer.model_copy(update={
+                    "id": bank_identity,
+                    "public_total": None,
+                    "member_total": None,
+                    "mobile_total": None,
+                    "bank_product_total": ozon_bank_total,
+                    "access_type": "bank",
+                    "special_payment_product": "Ozon Банк",
+                    "source_fragments": {
+                        **fragments, "access_type": text + "\nЦена с Ozon Банком",
+                    },
+                }))
     return offers

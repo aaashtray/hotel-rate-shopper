@@ -215,6 +215,12 @@ def write_batch(
             "Цена и условия взяты из одного предложения. Неизвестные условия не считаются другими.",
             "Известные дополнительные сборы и спорные объекты исключены из расчёта разрыва.",
         ]
+        if any(c.platform == Platform.YANDEX for _, c in captures):
+            report["notes"].append(
+                "Яндекс собран в обычной сессии с выполненным входом; личные и корпоративные "
+                "тарифы помечены отдельно. Дополнительные суммы у графического логотипа оплаты "
+                "без подтверждённого условия скидки не включены."
+            )
     report["statistics"] = statistics_bundle(offers, config, observations, matches)
     seed_path = config_path.with_name("registration-seeds.json")
     report["registration_references"] = (

@@ -76,6 +76,22 @@ def test_two_room_suggestions_are_not_single_room_prices() -> None:
     assert c["cards"][0]["rates"][0]["price"] == "100 ₽"
 
 
+def test_room_without_bed_section_keeps_title_before_area_and_amenities() -> None:
+    c, _ = parse_selection(raw(
+        "Повышенной комфортности c двумя кроватями\n24 м\n2\nХолодильник\nВанна\n"
+        "Подробнее о предложении\nВключён завтрак\n100 ₽\nза 2 ночи\nЗабронировать\n"
+        "Без питания\n110 ₽\nза 2 ночи\nЗабронировать\nОсталось 2 номера\n"
+        "+5\nПолулюкс\n38 м²\nХолодильник\nБанные халаты\nПодробнее о предложении\n"
+        "Без питания\n200 ₽\nза 2 ночи\nЗабронировать\nОб этом месте\n"
+    ))
+    assert [card['text'].splitlines()[0] for card in c['cards']] == [
+        'Повышенной комфортности c двумя кроватями', 'Полулюкс',
+    ]
+    assert [[r['price'] for r in card['rates']] for card in c['cards']] == [
+        ['100 ₽', '110 ₽'], ['200 ₽'],
+    ]
+
+
 def test_missing_photo_and_dinner_only_are_preserved() -> None:
     c, _ = parse_selection(
         raw("нет фото\nFamily\nВключён ужин\n100 ₽\nза 2 ночи\nЗабронировать\nОб этом месте\n")

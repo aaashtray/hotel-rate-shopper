@@ -364,7 +364,15 @@
       "country": "Россия",
       "geo": "Санкт-Петербург",
       "stars": null,
-      "stars_source": null
+      "stars_source": null,
+      "verified_url_aliases": {
+        "yandex_travel": [
+          "https://travel.yandex.ru/hotels/saint-petersburg/otelburg/"
+        ]
+      },
+      "mapping_notes": {
+        "yandex_travel": "30.11.2026: наблюдаемое перенаправление карточки; название и адрес Разъезжая улица, 4 сверены с текущей карточкой Ozon. Новый адрес внесён в verified_url_aliases."
+      }
     },
     {
       "id": "geo-10",
@@ -472,7 +480,15 @@
       "country": "Россия",
       "geo": "Сочи",
       "stars": 4,
-      "stars_source": "https://otello.ru/hotel/70000001006342128?checkin=2026-11-20&checkout=2026-11-22&guest_groups=%5B%7B%22adults%22%3A2%7D%5D"
+      "stars_source": "https://otello.ru/hotel/70000001006342128?checkin=2026-11-20&checkout=2026-11-22&guest_groups=%5B%7B%22adults%22%3A2%7D%5D",
+      "verified_url_aliases": {
+        "yandex_travel": [
+          "https://travel.yandex.ru/hotels/sochi/mercure-sochi-tsentr/"
+        ]
+      },
+      "mapping_notes": {
+        "yandex_travel": "30.11.2026: наблюдаемое перенаправление карточки; название и адрес улица Орджоникидзе, 11А сверены с текущей карточкой Ozon. Новый адрес внесён в verified_url_aliases."
+      }
     },
     {
       "id": "geo-16",

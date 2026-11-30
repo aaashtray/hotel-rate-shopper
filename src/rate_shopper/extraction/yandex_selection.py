@@ -32,7 +32,11 @@ def parse_selection(
                 line == "В номере:" or re.fullmatch(r"В каждом из \d+ номеров:", line)
                 for line in lines[previous_booking:i]
             ):
-                starts.append(i - 1)
+                # Cards without a bed section can still have an area and
+                # amenities. The name precedes the area, not the last amenity.
+                areas = [j for j in range(previous_booking + 1, i)
+                         if re.fullmatch(r"\d+(?:[.,]\d+)? м(?:²|2)?", lines[j])]
+                starts.append(areas[-1] - 1 if areas else i - 1)
     starts = sorted(set(starts))
     # Some cards contain only an AX heading and rates, without amenities or a
     # photo marker. Use explicitly observed headings, never guess a room name.

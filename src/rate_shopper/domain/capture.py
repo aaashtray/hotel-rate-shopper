@@ -48,6 +48,7 @@ class HotelTarget(Model):
     name: str
     aliases: tuple[str, ...]
     urls: dict[Platform, str]
+    verified_url_aliases: dict[Platform, tuple[str, ...]] = Field(default_factory=dict)
     address_tokens: tuple[str, ...] = ()
     country: str = "Россия"
     geo: str = "Москва"
