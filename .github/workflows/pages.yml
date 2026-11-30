@@ -24,10 +24,14 @@ jobs:
         run: python3 scripts/validate-site.py
       - name: Check tariff display and geographic statistics
         run: node --test tests/*.test.mjs
+      - name: Test and pack static snapshots
+        run: |
+          python3 -m unittest discover -s tests -p test_pack_site.py
+          python3 scripts/pack-site.py site dist/site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: site
+          path: dist/site
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4

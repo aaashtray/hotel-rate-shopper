@@ -33,6 +33,15 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             'Неполное покрытие указано для каждой площадки; старые цены не подмешиваются.'
             '</p>'
         )
+        pending = monitoring.get("pending_platforms", [])
+        if pending:
+            pending_names = ", ".join(names.get(p, p) for p in pending)
+            banner += (
+                '<p class="monitoring-pending" style="margin-top:10px;max-width:950px">'
+                f'<strong>Не обновлены на эти даты: {escape(pending_names)}.</strong> '
+                'Цены этих площадок из предыдущего среза не участвуют в текущих расчётах.'
+                '</p>'
+            )
         previous = monitoring.get("previous_snapshot_url", "")
         # Only relative archive links authored by our publisher are accepted.
         if (isinstance(previous, str) and previous.startswith("history/")
