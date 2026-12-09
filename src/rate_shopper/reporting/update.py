@@ -81,7 +81,9 @@ def prepare_update(source: Path, site: Path) -> None:
     with tempfile.TemporaryDirectory(prefix="hotel-publication-") as temporary:
         staging = Path(temporary)
         write_html(projected, staging)
-        (staging / "report.json").write_text(json.dumps(projected, ensure_ascii=False) + "\n")
+        (staging / "report.json").write_text(
+            json.dumps(projected, ensure_ascii=False, separators=(",", ":")) + "\n"
+        )
         shutil.copy2(source / "hotel-rates.xlsx", staging / "hotel-rates.xlsx")
         # Upgrade navigation in already published archives without re-rendering
         # their report data, calculations, Excel workbooks or historical layout.

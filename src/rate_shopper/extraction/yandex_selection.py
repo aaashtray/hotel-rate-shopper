@@ -17,6 +17,7 @@ def parse_selection(
     raw: dict[str, Any], nights: int = 2
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     lines = normalize(raw["text"])
+    room_headings = {" ".join(title.split()) for title in raw.get("room_headings", [])}
     starts = sorted(
         {
             i - 1
@@ -28,6 +29,8 @@ def parse_selection(
     for i, line in enumerate(lines):
         if line == "Подробнее о предложении" and i:
             previous_booking = max((j for j in range(i) if lines[j] == "Забронировать"), default=0)
+            if any(line in room_headings for line in lines[previous_booking:i]):
+                continue
             if not any(
                 line == "В номере:" or re.fullmatch(r"В каждом из \d+ номеров:", line)
                 for line in lines[previous_booking:i]
@@ -36,11 +39,16 @@ def parse_selection(
                 # amenities. The name precedes the area, not the last amenity.
                 areas = [j for j in range(previous_booking + 1, i)
                          if re.fullmatch(r"\d+(?:[.,]\d+)? м(?:²|2)?", lines[j])]
-                starts.append(areas[-1] - 1 if areas else i - 1)
+                title_index = areas[-1] - 1 if areas else i - 1
+                while title_index > previous_booking and re.fullmatch(
+                    r"Остал(?:ось|ся|ись) (?:последний номер|\d+ номер(?:а|ов)?)",
+                    lines[title_index],
+                ):
+                    title_index -= 1
+                starts.append(title_index)
     starts = sorted(set(starts))
     # Some cards contain only an AX heading and rates, without amenities or a
     # photo marker. Use explicitly observed headings, never guess a room name.
-    room_headings = {" ".join(title.split()) for title in raw.get("room_headings", [])}
     content_end = lines.index("Об этом месте") if "Об этом месте" in lines else len(lines)
     starts = sorted(set(starts) | {
         i for i, line in enumerate(lines[:content_end]) if line in room_headings

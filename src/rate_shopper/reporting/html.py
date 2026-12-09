@@ -63,7 +63,7 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             template = template.replace("</header>", banner + "</header>", 1)
         return template
     template = expand((root / "dashboard.html").read_text())
-    data = json.dumps(report, ensure_ascii=False).replace("<", "\\u003c")
+    data = json.dumps(report, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     html = template.replace("__REPORT_DATA__", data)
     (output / "index.html").write_text(html)
     (output / "парсер цен.html").write_text(

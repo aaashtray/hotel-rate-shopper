@@ -63,9 +63,13 @@ def write_batch(
                 for p, c in captures
                 if url
                 and c.platform == platform
-                and urlsplit(c.requested_url or c.url).path.rstrip("/")
-                == urlsplit(url).path.rstrip("/")
                 and urlsplit(c.requested_url or c.url).hostname == urlsplit(url).hostname
+                and any(
+                    urlsplit(c.requested_url or c.url).path.rstrip("/")
+                    == urlsplit(allowed).path.rstrip("/")
+                    and urlsplit(allowed).hostname == urlsplit(url).hostname
+                    for allowed in (url, *hotel.verified_url_aliases.get(platform, ()))
+                )
             ]
             candidates.sort(key=lambda item: item[1].checked_at)
             if not candidates:

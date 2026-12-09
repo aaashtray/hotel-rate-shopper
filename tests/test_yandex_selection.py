@@ -158,3 +158,19 @@ def test_observed_ax_headings_support_cards_without_amenities() -> None:
     offers = extract(BrowserCapture.model_validate(c), SCENARIO, TARGET, "synthetic")
     assert len(offers) == 2
     assert offers[0].access_type == "corporate"
+
+
+@pytest.mark.parametrize("with_heading", [True, False])
+def test_inventory_note_before_area_does_not_replace_room_title(with_heading: bool) -> None:
+    # Synthetic reproduction of an inventory badge between title and room area.
+    r = raw(
+        "Superior Twin\nОсталось 3 номера\n24 м\n2\nХолодильник\nВанна\n"
+        "Подробнее о предложении\nВключён завтрак\n100 ₽\nза 2 ночи\n"
+        "Забронировать\nОб этом месте\n"
+    )
+    if with_heading:
+        r["room_headings"] = ["Superior Twin"]
+    c, _ = parse_selection(r)
+    assert len(c["cards"]) == 1
+    assert c["cards"][0]["text"].splitlines()[0] == "Superior Twin"
+    assert c["cards"][0]["rates"][0]["price"] == "100 ₽"
