@@ -13,8 +13,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
       pages: write
       id-token: write
+    env:
+      PAGES_ARTIFACT_NAME: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -32,6 +35,27 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist/site
+          name: ${{ env.PAGES_ARTIFACT_NAME }}
+      - name: Wait for uploaded artifact metadata
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          for attempt in {1..12}; do
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+              --jq "[.artifacts[] | select(.name == \"$PAGES_ARTIFACT_NAME\" and .expired == false)] | length") || count=0
+            if [ "$count" = 1 ]; then
+              echo "Uploaded Pages artifact is visible to the deployment API."
+              exit 0
+            fi
+            echo "Waiting for Pages artifact metadata ($attempt/12)."
+            sleep 5
+          done
+          echo "::error::The uploaded Pages artifact is not uniquely available."
+          exit 1
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT_NAME }}
